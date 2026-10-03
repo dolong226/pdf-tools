@@ -57,6 +57,14 @@ def info(file: UploadFile = File(...)):
         raise HTTPException(400, "File không phải PDF hợp lệ.")
 
 
+@app.post("/api/preview")
+def preview(file: UploadFile = File(...)):
+    try:
+        return {"pages": pdf_ops.thumbnails(file.file.read())}
+    except PdfError as e:
+        raise HTTPException(400, str(e))
+
+
 @app.post("/api/{tool}")
 def run_tool(
     tool: str,

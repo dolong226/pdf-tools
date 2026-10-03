@@ -1,4 +1,5 @@
 """Các thao tác xử lý PDF. Mỗi hàm nhận bytes và trả về một Result."""
+import base64
 import io
 import tempfile
 import zipfile
@@ -102,6 +103,16 @@ def info(data):
     if doc.needs_pass:
         return {"pages": None, "encrypted": True}
     return {"pages": doc.page_count, "encrypted": False}
+
+
+def thumbnails(data, width=180):
+    """Ảnh thu nhỏ của từng trang, dạng data URL để giao diện hiển thị trực tiếp."""
+    urls = []
+    for page in open_pdf(data):
+        zoom = width / max(page.rect.width, page.rect.height)
+        pix = page.get_pixmap(matrix=fitz.Matrix(zoom, zoom), alpha=False)
+        urls.append("data:image/jpeg;base64," + base64.b64encode(pix.tobytes("jpg", jpg_quality=70)).decode())
+    return urls
 
 
 def merge(files, stem):
