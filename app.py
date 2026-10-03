@@ -1,6 +1,8 @@
 """Server local cho bộ công cụ PDF. Chạy: python app.py"""
 import argparse
 import json
+import socket
+import sys
 import threading
 import webbrowser
 from pathlib import Path
@@ -15,6 +17,7 @@ import ocr
 import office
 import pdf_ops
 import stamp
+from paths import RESOURCE_DIR
 from pdf_ops import PdfError
 
 app = FastAPI(title="PDF Tools")
@@ -112,15 +115,31 @@ def run_tool(
     return Response(result.data, media_type=result.mime, headers=headers)
 
 
-app.mount("/", StaticFiles(directory=Path(__file__).parent / "static", html=True), name="static")
+app.mount("/", StaticFiles(directory=RESOURCE_DIR / "static", html=True), name="static")
+
+
+def already_running(port):
+    with socket.socket() as probe:
+        probe.settimeout(0.5)
+        return probe.connect_ex(("127.0.0.1", port)) == 0
 
 
 if __name__ == "__main__":
+    # console Windows dùng bảng mã cũ có thể không in được tiếng Việt; đừng để việc đó làm sập app
+    for stream in (sys.stdout, sys.stderr):
+        stream.reconfigure(errors="replace")
     parser = argparse.ArgumentParser(description="Bộ công cụ PDF chạy local")
     parser.add_argument("--host", default="127.0.0.1", help="dùng 0.0.0.0 để máy khác trong mạng LAN truy cập được")
     parser.add_argument("--port", type=int, default=8765)
     parser.add_argument("--no-browser", action="store_true")
     args = parser.parse_args()
+    url = f"http://localhost:{args.port}"
+    if already_running(args.port):
+        # bấm mở lần hai: dùng lại app đang chạy thay vì báo lỗi trùng cổng
+        if not args.no_browser:
+            webbrowser.open(url)
+        sys.exit(f"PDF Tools đang chạy sẵn ở {url}")
+    print(f"PDF Tools đang chạy ở {url}\nĐóng cửa sổ này để tắt.\n")
     if not args.no_browser:
-        threading.Timer(1.0, webbrowser.open, [f"http://localhost:{args.port}"]).start()
+        threading.Timer(1.0, webbrowser.open, [url]).start()
     uvicorn.run(app, host=args.host, port=args.port)
