@@ -3,5 +3,6 @@ uvicorn[standard]
 python-multipart
 pymupdf
 pdf2docx
+python-docx
 pillow
 pywin32; sys_platform == "win32"

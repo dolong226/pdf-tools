@@ -11,6 +11,7 @@ from fastapi import FastAPI, File, Form, HTTPException, UploadFile
 from fastapi.responses import Response
 from fastapi.staticfiles import StaticFiles
 
+import ocr
 import office
 import pdf_ops
 import stamp
@@ -27,9 +28,10 @@ TOOLS = {
     "compress": (pdf_ops.compress, False),
     "to-images": (pdf_ops.to_images, False),
     "from-images": (pdf_ops.from_images, True),
-    "to-text": (pdf_ops.to_text, False),
-    "to-docx": (pdf_ops.to_docx, False),
+    "to-text": (ocr.to_text, False),
+    "to-docx": (ocr.to_docx, False),
     "from-office": (office.office_to_pdf, False),
+    "ocr": (ocr.ocr_pdf, False),
     "page-numbers": (stamp.page_numbers, False),
     "watermark": (stamp.watermark, False),
     "stamp-image": (stamp.stamp_image, False),

@@ -227,13 +227,16 @@ def from_images(files, stem, size="a4", margin=0):
     return Result(f"{stem}.pdf", _save(out))
 
 
-def to_text(data, stem):
-    doc = open_pdf(data)
-    parts = [page.get_text().strip() for page in doc]
+def text_result(parts, stem):
+    parts = [text.strip() for text in parts]
     if not any(parts):
-        raise PdfError("Không tìm thấy chữ. Có thể đây là PDF scan (toàn ảnh).")
+        raise PdfError("Không tìm thấy chữ. Có thể đây là PDF scan (toàn ảnh), hãy bật nhận dạng chữ (OCR).")
     text = "\n\n".join(f"--- Trang {i} ---\n{t}" for i, t in enumerate(parts, 1))
     return Result(f"{stem}.txt", text.encode("utf-8"), "text/plain; charset=utf-8")
+
+
+def to_text(data, stem):
+    return text_result([page.get_text() for page in open_pdf(data)], stem)
 
 
 def to_docx(data, stem):
