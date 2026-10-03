@@ -97,6 +97,35 @@ const TOOLS = [
     desc: 'Lấy toàn bộ chữ trong PDF ra file .txt.',
   },
 
+  { group: 'Chèn thêm' },
+  {
+    id: 'page-numbers', name: 'Đánh số trang', action: 'Đánh số', accept: '.pdf',
+    desc: 'In số trang lên đầu hoặc cuối mỗi trang.',
+    fields: [
+      {
+        key: 'position', label: 'Vị trí', type: 'select', value: 'bottom-center', options: [
+          ['bottom-center', 'Cuối trang, ở giữa'],
+          ['bottom-right', 'Cuối trang, bên phải'],
+          ['bottom-left', 'Cuối trang, bên trái'],
+          ['top-center', 'Đầu trang, ở giữa'],
+          ['top-right', 'Đầu trang, bên phải'],
+          ['top-left', 'Đầu trang, bên trái'],
+        ],
+      },
+      {
+        key: 'fmt', label: 'Kiểu', type: 'select', options: [
+          ['n', '1'],
+          ['n-total', '1 / 12'],
+          ['page', 'Trang 1'],
+          ['page-total', 'Trang 1 / 12'],
+        ],
+      },
+      { key: 'start', label: 'Bắt đầu từ số', type: 'number', value: 1 },
+      { key: 'size', label: 'Cỡ chữ', type: 'number', value: 11, min: 6, max: 48 },
+      { key: 'pages', label: 'Trang cần đánh số', type: 'text', placeholder: 'Để trống = tất cả', hint: 'Ví dụ: 2- để bỏ qua trang bìa' },
+    ],
+  },
+
   { group: 'Bảo mật' },
   {
     id: 'lock', name: 'Đặt mật khẩu', action: 'Đặt mật khẩu', accept: '.pdf',
