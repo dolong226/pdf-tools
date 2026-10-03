@@ -1,0 +1,84 @@
+"""Server local cho bộ công cụ PDF. Chạy: python app.py"""
+import argparse
+import json
+import threading
+import webbrowser
+from pathlib import Path
+from urllib.parse import quote
+
+import uvicorn
+from fastapi import FastAPI, File, Form, HTTPException, UploadFile
+from fastapi.responses import Response
+from fastapi.staticfiles import StaticFiles
+
+import pdf_ops
+from pdf_ops import PdfError
+
+app = FastAPI(title="PDF Tools")
+
+# tên công cụ -> (hàm xử lý, nhận nhiều file?)
+TOOLS = {
+    "merge": (pdf_ops.merge, True),
+    "split": (pdf_ops.split, False),
+    "delete": (pdf_ops.delete_pages, False),
+    "rotate": (pdf_ops.rotate, False),
+    "compress": (pdf_ops.compress, False),
+    "to-images": (pdf_ops.to_images, False),
+    "from-images": (pdf_ops.from_images, True),
+    "to-text": (pdf_ops.to_text, False),
+    "to-docx": (pdf_ops.to_docx, False),
+    "from-docx": (pdf_ops.office_to_pdf, False),
+    "lock": (pdf_ops.lock, False),
+    "unlock": (pdf_ops.unlock, False),
+}
+
+
+@app.post("/api/info")
+def info(file: UploadFile = File(...)):
+    try:
+        return pdf_ops.info(file.file.read())
+    except Exception:
+        raise HTTPException(400, "File không phải PDF hợp lệ.")
+
+
+@app.post("/api/{tool}")
+def run_tool(tool: str, files: list[UploadFile] = File(...), options: str = Form("{}")):
+    if tool not in TOOLS:
+        raise HTTPException(404, "Không có công cụ này.")
+    func, multi = TOOLS[tool]
+    try:
+        opts = json.loads(options)
+        if not isinstance(opts, dict):
+            raise ValueError
+    except ValueError:
+        raise HTTPException(400, "Tuỳ chọn không hợp lệ.")
+
+    first = Path(files[0].filename or "file")
+    payload = [f.file.read() for f in files]
+    if tool == "from-docx":
+        opts["ext"] = first.suffix
+    try:
+        result = func(payload if multi else payload[0], first.stem, **opts)
+    except PdfError as e:
+        raise HTTPException(400, str(e))
+    except (TypeError, ValueError):
+        raise HTTPException(400, "Tuỳ chọn không hợp lệ.")
+    except Exception as e:
+        raise HTTPException(500, f"Xử lý thất bại: {e}")
+
+    headers = {"Content-Disposition": f"attachment; filename*=UTF-8''{quote(result.name)}"}
+    return Response(result.data, media_type=result.mime, headers=headers)
+
+
+app.mount("/", StaticFiles(directory=Path(__file__).parent / "static", html=True), name="static")
+
+
+if __name__ == "__main__":
+    parser = argparse.ArgumentParser(description="Bộ công cụ PDF chạy local")
+    parser.add_argument("--host", default="127.0.0.1", help="dùng 0.0.0.0 để máy khác trong mạng LAN truy cập được")
+    parser.add_argument("--port", type=int, default=8765)
+    parser.add_argument("--no-browser", action="store_true")
+    args = parser.parse_args()
+    if not args.no_browser:
+        threading.Timer(1.0, webbrowser.open, [f"http://localhost:{args.port}"]).start()
+    uvicorn.run(app, host=args.host, port=args.port)

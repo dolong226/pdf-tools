@@ -1,0 +1,326 @@
+const PAGES_HINT = 'Ví dụ: 1-3, 5, 8- (8- nghĩa là từ trang 8 đến hết)';
+const IMAGE_TYPES = '.png,.jpg,.jpeg,.webp,.bmp,.gif,.tif,.tiff';
+
+const TOOLS = [
+  { group: 'Sắp xếp' },
+  {
+    id: 'merge', name: 'Gộp PDF', action: 'Gộp file', accept: '.pdf', multiple: true, min: 2,
+    desc: 'Nối nhiều file PDF thành một, theo thứ tự trong danh sách.',
+  },
+  {
+    id: 'split', name: 'Tách / trích trang', action: 'Tách', accept: '.pdf',
+    desc: 'Lấy ra một số trang, hoặc chia file thành nhiều file nhỏ.',
+    fields: [
+      {
+        key: 'mode', label: 'Cách tách', type: 'select', options: [
+          ['ranges', 'Lấy các trang tôi chọn'],
+          ['each', 'Mỗi trang một file'],
+          ['every', 'Cứ N trang một file'],
+        ],
+      },
+      {
+        key: 'pages', label: 'Trang cần lấy', type: 'text', placeholder: '1-3, 5, 8-',
+        hint: PAGES_HINT + '. Dùng dấu ; để tách thành nhiều file, ví dụ: 1-5; 6-10',
+        showIf: (o) => o.mode === 'ranges',
+      },
+      { key: 'every', label: 'Số trang mỗi file', type: 'number', value: 2, min: 1, showIf: (o) => o.mode === 'every' },
+    ],
+  },
+  {
+    id: 'delete', name: 'Xoá trang', action: 'Xoá trang', accept: '.pdf',
+    desc: 'Bỏ các trang không cần khỏi file.',
+    fields: [{ key: 'pages', label: 'Trang cần xoá', type: 'text', placeholder: '2, 4-6', hint: PAGES_HINT }],
+  },
+  {
+    id: 'rotate', name: 'Xoay trang', action: 'Xoay', accept: '.pdf',
+    desc: 'Xoay các trang bị ngược hoặc nằm ngang.',
+    fields: [
+      {
+        key: 'angle', label: 'Góc xoay', type: 'select', options: [
+          ['90', '90° theo chiều kim đồng hồ'],
+          ['180', '180°'],
+          ['270', '90° ngược chiều kim đồng hồ'],
+        ],
+      },
+      { key: 'pages', label: 'Trang cần xoay', type: 'text', placeholder: 'Để trống = tất cả', hint: PAGES_HINT },
+    ],
+  },
+  {
+    id: 'compress', name: 'Nén PDF', action: 'Nén', accept: '.pdf',
+    desc: 'Giảm dung lượng file, hiệu quả nhất với PDF nhiều ảnh.',
+    fields: [
+      {
+        key: 'level', label: 'Mức nén', type: 'select', value: 'medium', options: [
+          ['light', 'Nhẹ: giữ nguyên chất lượng ảnh'],
+          ['medium', 'Vừa: ảnh 150 dpi'],
+          ['strong', 'Mạnh: ảnh 96 dpi, mờ hơn'],
+        ],
+      },
+    ],
+  },
+
+  { group: 'Chuyển đổi' },
+  {
+    id: 'to-images', name: 'PDF → Ảnh', action: 'Chuyển thành ảnh', accept: '.pdf',
+    desc: 'Xuất mỗi trang thành một ảnh. Nhiều trang sẽ được đóng gói vào file zip.',
+    fields: [
+      { key: 'fmt', label: 'Định dạng', type: 'select', options: [['png', 'PNG (nét, nặng hơn)'], ['jpg', 'JPG (nhẹ hơn)']] },
+      {
+        key: 'dpi', label: 'Độ phân giải', type: 'select', value: '150', options: [
+          ['96', '96 dpi: xem trên màn hình'],
+          ['150', '150 dpi: cân bằng'],
+          ['300', '300 dpi: in ấn'],
+        ],
+      },
+      { key: 'pages', label: 'Trang', type: 'text', placeholder: 'Để trống = tất cả', hint: PAGES_HINT },
+    ],
+  },
+  {
+    id: 'from-images', name: 'Ảnh → PDF', action: 'Tạo PDF', accept: IMAGE_TYPES, multiple: true,
+    desc: 'Ghép nhiều ảnh thành một file PDF, mỗi ảnh một trang.',
+    fields: [
+      { key: 'size', label: 'Khổ trang', type: 'select', options: [['a4', 'A4, ảnh co vừa trang'], ['original', 'Theo kích thước ảnh']] },
+      { key: 'margin', label: 'Lề (point)', type: 'number', value: 0, min: 0, max: 200 },
+    ],
+  },
+  {
+    id: 'to-docx', name: 'PDF → Word', action: 'Chuyển sang Word', accept: '.pdf',
+    desc: 'Chuyển PDF thành file .docx sửa được. Bố cục phức tạp có thể bị lệch, PDF scan sẽ chỉ ra ảnh.',
+  },
+  {
+    id: 'from-docx', name: 'Word → PDF', action: 'Chuyển sang PDF', accept: '.docx,.doc,.rtf,.odt',
+    desc: 'Xuất file Word thành PDF. Cần máy có Microsoft Word hoặc LibreOffice.',
+  },
+  {
+    id: 'to-text', name: 'PDF → Văn bản', action: 'Lấy văn bản', accept: '.pdf',
+    desc: 'Lấy toàn bộ chữ trong PDF ra file .txt.',
+  },
+
+  { group: 'Bảo mật' },
+  {
+    id: 'lock', name: 'Đặt mật khẩu', action: 'Đặt mật khẩu', accept: '.pdf',
+    desc: 'Mã hoá file, phải nhập mật khẩu mới mở được.',
+    fields: [{ key: 'password', label: 'Mật khẩu', type: 'password' }],
+  },
+  {
+    id: 'unlock', name: 'Gỡ mật khẩu', action: 'Gỡ mật khẩu', accept: '.pdf',
+    desc: 'Tạo bản không còn mật khẩu. Bạn cần biết mật khẩu hiện tại.',
+    fields: [{ key: 'password', label: 'Mật khẩu hiện tại', type: 'password', hint: 'Để trống nếu file chỉ bị khoá chỉnh sửa/in.' }],
+  },
+];
+
+const $ = (id) => document.getElementById(id);
+const el = (tag, props = {}, ...children) => {
+  const node = Object.assign(document.createElement(tag), props);
+  node.append(...children);
+  return node;
+};
+
+let tool = null;
+let files = []; // [{ file, meta }]
+let busy = false;
+let lastUrl = null;
+
+function formatSize(bytes) {
+  if (bytes < 1024) return `${bytes} B`;
+  if (bytes < 1024 * 1024) return `${(bytes / 1024).toFixed(0)} KB`;
+  return `${(bytes / 1024 / 1024).toFixed(1)} MB`;
+}
+
+function setStatus(text = '', kind = '') {
+  const status = $('status');
+  status.className = `status ${kind}`;
+  status.replaceChildren(text);
+}
+
+function matchesAccept(file) {
+  const name = file.name.toLowerCase();
+  return tool.accept.split(',').some((ext) => name.endsWith(ext));
+}
+
+async function loadInfo(entry) {
+  if (!entry.file.name.toLowerCase().endsWith('.pdf')) return;
+  const body = new FormData();
+  body.append('file', entry.file);
+  try {
+    const res = await fetch('/api/info', { method: 'POST', body });
+    if (!res.ok) throw new Error();
+    const info = await res.json();
+    entry.meta = info.encrypted ? 'có mật khẩu' : `${info.pages} trang`;
+  } catch {
+    entry.meta = 'không đọc được';
+  }
+  renderFiles();
+}
+
+function addFiles(list) {
+  const picked = [...list];
+  const valid = picked.filter(matchesAccept);
+  if (valid.length < picked.length) {
+    setStatus(`Công cụ này chỉ nhận file ${tool.accept.replaceAll(',', ', ')}`, 'err');
+  } else {
+    setStatus();
+  }
+  if (!valid.length) return;
+  const entries = valid.map((file) => ({ file, meta: '' }));
+  files = tool.multiple ? [...files, ...entries] : [entries[0]];
+  renderFiles();
+  (tool.multiple ? entries : [entries[0]]).forEach(loadInfo);
+}
+
+function move(index, delta) {
+  const target = index + delta;
+  [files[index], files[target]] = [files[target], files[index]];
+  renderFiles();
+}
+
+function renderFiles() {
+  $('files').replaceChildren(...files.map((entry, i) => {
+    const row = el('li', {},
+      el('span', { className: 'name', textContent: entry.file.name, title: entry.file.name }),
+      el('span', { className: 'meta', textContent: [entry.meta, formatSize(entry.file.size)].filter(Boolean).join(' · ') }),
+    );
+    if (tool.multiple) {
+      row.append(
+        el('button', { type: 'button', textContent: '↑', title: 'Đưa lên', disabled: i === 0, onclick: () => move(i, -1) }),
+        el('button', { type: 'button', textContent: '↓', title: 'Đưa xuống', disabled: i === files.length - 1, onclick: () => move(i, 1) }),
+      );
+    }
+    row.append(el('button', {
+      type: 'button', textContent: '✕', title: 'Bỏ file này',
+      onclick: () => { files.splice(i, 1); renderFiles(); },
+    }));
+    return row;
+  }));
+  updateRun();
+}
+
+function updateRun() {
+  $('run').disabled = busy || files.length < (tool.min || 1);
+}
+
+function readOptions() {
+  const options = {};
+  for (const input of $('fields').elements) {
+    if (input.name) options[input.name] = input.value;
+  }
+  return options;
+}
+
+function updateVisibility() {
+  const options = readOptions();
+  for (const field of tool.fields || []) {
+    if (field.showIf) $(`field-${field.key}`).hidden = !field.showIf(options);
+  }
+}
+
+function renderFields() {
+  $('fields').replaceChildren(...(tool.fields || []).map((field) => {
+    let input;
+    if (field.type === 'select') {
+      input = el('select', {}, ...field.options.map(([value, text]) => el('option', { value, textContent: text })));
+    } else {
+      input = el('input', { type: field.type, placeholder: field.placeholder || '' });
+      if (field.min !== undefined) input.min = field.min;
+      if (field.max !== undefined) input.max = field.max;
+      if (field.type === 'password') input.autocomplete = 'off';
+    }
+    input.name = field.key;
+    if (field.value !== undefined) input.value = field.value;
+    input.addEventListener('input', updateVisibility);
+    const label = el('label', { id: `field-${field.key}` }, field.label, input);
+    if (field.hint) label.append(el('span', { className: 'hint', textContent: field.hint }));
+    return label;
+  }));
+  updateVisibility();
+}
+
+function selectTool(id) {
+  tool = TOOLS.find((t) => t.id === id);
+  files = [];
+  for (const button of $('nav').querySelectorAll('button')) {
+    button.classList.toggle('active', button.dataset.id === id);
+  }
+  $('title').textContent = tool.name;
+  $('desc').textContent = tool.desc;
+  $('accept').textContent = tool.accept.replaceAll(',', ', ') + (tool.multiple ? ' · chọn được nhiều file' : '');
+  $('picker').accept = tool.accept;
+  $('picker').multiple = !!tool.multiple;
+  $('run').textContent = tool.action;
+  renderFields();
+  renderFiles();
+  setStatus();
+  history.replaceState(null, '', `#${id}`);
+}
+
+function download(blob, name) {
+  if (lastUrl) URL.revokeObjectURL(lastUrl);
+  lastUrl = URL.createObjectURL(blob);
+  const link = el('a', { href: lastUrl, download: name, textContent: name });
+  link.click();
+  return link;
+}
+
+async function run() {
+  // các ô đang ẩn không thuộc chế độ đang chọn nên không gửi đi
+  const options = readOptions();
+  for (const field of tool.fields || []) {
+    if (field.showIf && !field.showIf(options)) delete options[field.key];
+  }
+  const body = new FormData();
+  for (const entry of files) body.append('files', entry.file);
+  body.append('options', JSON.stringify(options));
+
+  busy = true;
+  updateRun();
+  setStatus('Đang xử lý…');
+  try {
+    const res = await fetch(`/api/${tool.id}`, { method: 'POST', body });
+    if (!res.ok) {
+      const error = await res.json().catch(() => ({}));
+      throw new Error(typeof error.detail === 'string' ? error.detail : 'Có lỗi xảy ra.');
+    }
+    const match = /filename\*=UTF-8''(.+)$/.exec(res.headers.get('Content-Disposition') || '');
+    const name = match ? decodeURIComponent(match[1]) : 'ket-qua';
+    const blob = await res.blob();
+    const link = download(blob, name);
+    const status = $('status');
+    status.className = 'status ok';
+    status.replaceChildren('Xong: ', link, ` (${formatSize(blob.size)})`);
+  } catch (error) {
+    const offline = error instanceof TypeError;
+    setStatus(offline ? 'Không kết nối được server. Hãy kiểm tra cửa sổ chạy app còn mở không.' : error.message, 'err');
+  } finally {
+    busy = false;
+    updateRun();
+  }
+}
+
+function init() {
+  $('nav').append(...TOOLS.map((t) => {
+    if (t.group) return el('div', { className: 'group', textContent: t.group });
+    const button = el('button', { type: 'button', textContent: t.name, onclick: () => selectTool(t.id) });
+    button.dataset.id = t.id;
+    return button;
+  }));
+
+  const drop = $('drop');
+  $('picker').addEventListener('change', (e) => { addFiles(e.target.files); e.target.value = ''; });
+  for (const type of ['dragenter', 'dragover']) {
+    drop.addEventListener(type, (e) => { e.preventDefault(); drop.classList.add('over'); });
+  }
+  for (const type of ['dragleave', 'drop']) {
+    drop.addEventListener(type, (e) => { e.preventDefault(); drop.classList.remove('over'); });
+  }
+  drop.addEventListener('drop', (e) => addFiles(e.dataTransfer.files));
+  // thả trượt ra ngoài vùng chọn thì trình duyệt không được mở file đè lên trang
+  for (const type of ['dragover', 'drop']) window.addEventListener(type, (e) => e.preventDefault());
+
+  $('fields').addEventListener('submit', (e) => { e.preventDefault(); if (!$('run').disabled) run(); });
+  $('run').addEventListener('click', run);
+
+  const initial = location.hash.slice(1);
+  selectTool(TOOLS.some((t) => t.id === initial) ? initial : 'merge');
+}
+
+init();

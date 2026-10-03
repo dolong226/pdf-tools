@@ -1,0 +1,37 @@
+<!doctype html>
+<html lang="vi">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>PDF Tools</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <aside>
+    <h1>PDF Tools</h1>
+    <nav id="nav"></nav>
+    <p class="note">File được xử lý ngay trên máy này, không gửi đi đâu cả.</p>
+  </aside>
+
+  <main>
+    <h2 id="title"></h2>
+    <p id="desc" class="muted"></p>
+
+    <label id="drop" class="drop">
+      <input id="picker" type="file" hidden>
+      <strong>Kéo thả file vào đây</strong>
+      <span class="muted">hoặc bấm để chọn · <span id="accept"></span></span>
+    </label>
+
+    <ul id="files" class="files"></ul>
+    <form id="fields" class="fields"></form>
+
+    <div class="actions">
+      <button id="run" type="button" disabled></button>
+      <span id="status" class="status"></span>
+    </div>
+  </main>
+
+  <script src="app.js"></script>
+</body>
+</html>
