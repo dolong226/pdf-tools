@@ -74,6 +74,7 @@ def page_numbers(data, stem, position="bottom-center", fmt="n", start=1, size=11
         writer = fitz.TextWriter(page.rect)
         writer.append((x, y), text, font=font, fontsize=size)
         writer.write_text(page)
+    doc.subset_fonts()  # chỉ nhúng các ký tự đã dùng, không thì file nặng thêm cả font
     return Result(f"{stem}_so-trang.pdf", doc.tobytes(garbage=3, deflate=True))
 
 
@@ -102,6 +103,7 @@ def watermark(data, stem, text="", opacity=20, angle=45, color="gray", pages="")
         writer = fitz.TextWriter(rect, opacity=opacity, color=COLORS[color])
         writer.append(start, text, font=font, fontsize=size)
         writer.write_text(page, morph=(center, fitz.Matrix(angle)))
+    doc.subset_fonts()  # chỉ nhúng các ký tự đã dùng, không thì file nặng thêm cả font
     return Result(f"{stem}_watermark.pdf", doc.tobytes(garbage=3, deflate=True))
 
 
