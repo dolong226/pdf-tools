@@ -117,6 +117,8 @@ const el = (tag, props = {}, ...children) => {
 };
 
 let tool = null;
+// công cụ ghép (multiple) cần nhiều file theo thứ tự; công cụ còn lại nhận nhiều file để xử lý hàng loạt
+const acceptsMany = () => tool.multiple || !tool.single;
 let files = []; // [{ file, meta }]
 let busy = false;
 let lastUrl = null;
@@ -163,9 +165,9 @@ function addFiles(list) {
   }
   if (!valid.length) return;
   const entries = valid.map((file) => ({ file, meta: '' }));
-  files = tool.multiple ? [...files, ...entries] : [entries[0]];
+  files = acceptsMany() ? [...files, ...entries] : [entries[0]];
   renderFiles();
-  (tool.multiple ? entries : [entries[0]]).forEach(loadInfo);
+  (acceptsMany() ? entries : [entries[0]]).forEach(loadInfo);
 }
 
 function move(index, delta) {
@@ -243,9 +245,10 @@ function selectTool(id) {
   }
   $('title').textContent = tool.name;
   $('desc').textContent = tool.desc;
-  $('accept').textContent = tool.accept.replaceAll(',', ', ') + (tool.multiple ? ' · chọn được nhiều file' : '');
+  const many = tool.multiple ? ' · chọn được nhiều file' : ' · nhiều file sẽ được xử lý hàng loạt';
+  $('accept').textContent = tool.accept.replaceAll(',', ', ') + (acceptsMany() ? many : '');
   $('picker').accept = tool.accept;
-  $('picker').multiple = !!tool.multiple;
+  $('picker').multiple = acceptsMany();
   $('run').textContent = tool.action;
   renderFields();
   renderFiles();
