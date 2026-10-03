@@ -1,6 +1,15 @@
 const PAGES_HINT = 'Ví dụ: 1-3, 5, 8- (8- nghĩa là từ trang 8 đến hết)';
 const IMAGE_TYPES = '.png,.jpg,.jpeg,.webp,.bmp,.gif,.tif,.tiff';
 
+const OCR_LANG = {
+  key: 'lang', label: 'Ngôn ngữ trong tài liệu', type: 'select', options: [
+    ['vie+eng', 'Tiếng Việt + tiếng Anh'],
+    ['vie', 'Chỉ tiếng Việt'],
+    ['eng', 'Chỉ tiếng Anh'],
+  ],
+};
+const OCR_HINT = 'Lần đầu dùng cần có mạng để tải dữ liệu nhận dạng (khoảng 5 MB). Mỗi trang mất chừng vài giây.';
+
 const TOOLS = [
   { group: 'Sắp xếp' },
   {
@@ -85,7 +94,11 @@ const TOOLS = [
   },
   {
     id: 'to-docx', name: 'PDF → Word', action: 'Chuyển sang Word', accept: '.pdf',
-    desc: 'Chuyển PDF thành file .docx sửa được. Bố cục phức tạp có thể bị lệch, PDF scan sẽ chỉ ra ảnh.',
+    desc: 'Chuyển PDF thành file .docx sửa được. Bố cục phức tạp có thể bị lệch.',
+    fields: [
+      { key: 'ocr', label: 'File scan: nhận dạng chữ (OCR)', type: 'checkbox', hint: 'Với file scan, kết quả chỉ có phần chữ, không giữ bố cục.' },
+      { ...OCR_LANG, showIf: (o) => o.ocr },
+    ],
   },
   {
     id: 'from-office', name: 'Office → PDF', action: 'Chuyển sang PDF',
@@ -95,6 +108,23 @@ const TOOLS = [
   {
     id: 'to-text', name: 'PDF → Văn bản', action: 'Lấy văn bản', accept: '.pdf',
     desc: 'Lấy toàn bộ chữ trong PDF ra file .txt.',
+    fields: [
+      { key: 'ocr', label: 'File scan: nhận dạng chữ (OCR)', type: 'checkbox', hint: OCR_HINT },
+      { ...OCR_LANG, showIf: (o) => o.ocr },
+    ],
+  },
+  {
+    id: 'ocr', name: 'OCR file scan', action: 'Nhận dạng chữ', accept: '.pdf',
+    desc: 'Thêm lớp chữ ẩn vào PDF scan để tìm kiếm và bôi chọn, sao chép được. Hình trang giữ nguyên.',
+    fields: [
+      { ...OCR_LANG, hint: OCR_HINT },
+      {
+        key: 'quality', label: 'Độ kỹ', type: 'select', options: [
+          ['standard', 'Thường: nhanh, đủ cho chữ in rõ'],
+          ['high', 'Kỹ: chậm hơn, hợp với chữ nhỏ hoặc mờ'],
+        ],
+      },
+    ],
   },
 
   { group: 'Chèn thêm' },
