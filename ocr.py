@@ -2,15 +2,15 @@
 import io
 import threading
 import urllib.request
-from pathlib import Path
 
 import pymupdf as fitz
 
 import pdf_ops
+from paths import DATA_DIR
 from pdf_ops import PdfError, Result, open_pdf
 from stamp import _font, _upright
 
-TESSDATA_DIR = Path(__file__).parent / "tessdata"
+TESSDATA_DIR = DATA_DIR / "tessdata"
 TESSDATA_URL = "https://github.com/tesseract-ocr/tessdata_fast/raw/main/{lang}.traineddata"
 LANGUAGES = ("vie", "eng")
 DPI = {"standard": 200, "high": 300}
