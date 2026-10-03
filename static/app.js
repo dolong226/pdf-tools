@@ -125,6 +125,24 @@ const TOOLS = [
       { key: 'pages', label: 'Trang cần đánh số', type: 'text', placeholder: 'Để trống = tất cả', hint: 'Ví dụ: 2- để bỏ qua trang bìa' },
     ],
   },
+  {
+    id: 'watermark', name: 'Watermark', action: 'Chèn watermark', accept: '.pdf',
+    desc: 'In chữ mờ đè lên giữa trang, ví dụ "Bản nháp" hoặc tên bạn.',
+    fields: [
+      { key: 'text', label: 'Nội dung', type: 'text', placeholder: 'BẢN NHÁP' },
+      { key: 'angle', label: 'Hướng chữ', type: 'select', options: [['45', 'Chéo'], ['0', 'Ngang']] },
+      {
+        key: 'opacity', label: 'Độ đậm', type: 'select', value: '20', options: [
+          ['10', 'Rất mờ'],
+          ['20', 'Mờ'],
+          ['35', 'Vừa'],
+          ['60', 'Đậm'],
+        ],
+      },
+      { key: 'color', label: 'Màu', type: 'select', options: [['gray', 'Xám'], ['red', 'Đỏ'], ['blue', 'Xanh'], ['black', 'Đen']] },
+      { key: 'pages', label: 'Trang', type: 'text', placeholder: 'Để trống = tất cả', hint: PAGES_HINT },
+    ],
+  },
 
   { group: 'Bảo mật' },
   {
