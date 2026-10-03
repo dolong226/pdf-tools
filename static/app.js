@@ -17,6 +17,10 @@ const TOOLS = [
     desc: 'Nối nhiều file PDF thành một, theo thứ tự trong danh sách.',
   },
   {
+    id: 'organize', name: 'Sắp xếp trang', action: 'Lưu file mới', accept: '.pdf', single: true, organize: true,
+    desc: 'Xem toàn bộ trang rồi kéo thả để đổi thứ tự, xoay hoặc bỏ từng trang.',
+  },
+  {
     id: 'split', name: 'Tách / trích trang', action: 'Tách', accept: '.pdf',
     desc: 'Lấy ra một số trang, hoặc chia file thành nhiều file nhỏ.',
     fields: [
@@ -219,8 +223,10 @@ let tool = null;
 const acceptsMany = () => tool.multiple || !tool.single;
 let files = []; // [{ file, meta }]
 let busy = false;
-// ảnh thu nhỏ các trang của file PDF duy nhất đang chọn: { file, thumbs }, hoặc 'loading'
+// ảnh thu nhỏ các trang của file PDF duy nhất đang chọn: { file, thumbs, layout }; thumbs là null khi đang tải.
+// layout là thứ tự trang trong công cụ sắp xếp: [{ page: số trang gốc, rotate: góc xoay thêm }]
 let preview = null;
+let dragIndex = null;
 let lastUrl = null;
 
 function formatSize(bytes) {
@@ -300,10 +306,10 @@ function formatPageText(picked) {
 }
 
 async function loadPreview() {
-  const input = pagesInput();
-  const file = input && files.length === 1 ? files[0].file : null;
-  if (preview && preview !== 'loading' && preview.file === file) return;
-  preview = file ? 'loading' : null;
+  const wanted = tool.organize || pagesInput();
+  const file = wanted && files.length === 1 ? files[0].file : null;
+  if ((preview && preview.file) === file) return;
+  preview = file && { file, thumbs: null, layout: [] };
   renderPages();
   if (!file) return;
   const body = new FormData();
@@ -314,7 +320,11 @@ async function loadPreview() {
     if (res.ok) thumbs = (await res.json()).pages;
   } catch { /* không có ảnh xem trước thì vẫn gõ số trang được */ }
   if (files.length !== 1 || files[0].file !== file) return; // đã đổi file trong lúc chờ
-  preview = thumbs && { file, thumbs };
+  if (thumbs) {
+    preview = { file, thumbs, layout: thumbs.map((_, i) => ({ page: i + 1, rotate: 0 })) };
+  } else {
+    preview.failed = true; // ví dụ file có mật khẩu; ghi nhớ để không tải lại mãi
+  }
   renderPages();
 }
 
@@ -331,18 +341,78 @@ function pageCell(src, page, picked) {
   return cell;
 }
 
+function moveLayout(from, to) {
+  const [moved] = preview.layout.splice(from, 1);
+  preview.layout.splice(to, 0, moved);
+  renderPages();
+}
+
+function organizeCell(item, index) {
+  const img = el('img', { src: preview.thumbs[item.page - 1], alt: '', draggable: false });
+  img.style.transform = `rotate(${item.rotate}deg)`;
+  const button = (textContent, title, onclick, disabled = false) => el('button', { type: 'button', textContent, title, onclick, disabled });
+  const cell = el('li', { draggable: true, title: `Trang ${item.page} của file gốc` },
+    el('div', { className: 'thumb' }, img),
+    el('span', { className: 'num', textContent: item.page }),
+    el('div', { className: 'cell-tools' },
+      button('←', 'Đưa lên trước', () => moveLayout(index, index - 1), index === 0),
+      button('↻', 'Xoay 90°', () => { item.rotate = (item.rotate + 90) % 360; renderPages(); }),
+      button('✕', 'Bỏ trang này', () => { preview.layout.splice(index, 1); renderPages(); }),
+      button('→', 'Đưa ra sau', () => moveLayout(index, index + 1), index === preview.layout.length - 1),
+    ),
+  );
+  cell.ondragstart = (e) => {
+    dragIndex = index;
+    e.dataTransfer.effectAllowed = 'move';
+    e.dataTransfer.setData('text/plain', String(index));
+  };
+  cell.ondragover = (e) => {
+    if (dragIndex === null) return;
+    e.preventDefault();
+    cell.classList.add('target');
+  };
+  cell.ondragleave = () => cell.classList.remove('target');
+  cell.ondrop = (e) => {
+    e.preventDefault();
+    if (dragIndex !== null) moveLayout(dragIndex, index);
+  };
+  cell.ondragend = () => { dragIndex = null; };
+  return cell;
+}
+
+function renderOrganizer() {
+  const { thumbs, layout } = preview;
+  const changed = layout.length !== thumbs.length || layout.some((item, i) => item.page !== i + 1 || item.rotate);
+  const hint = $('pages-hint');
+  hint.replaceChildren('Kéo trang để đổi thứ tự, hoặc dùng các nút dưới mỗi trang. ');
+  if (changed) {
+    hint.append(el('button', {
+      type: 'button', className: 'link', textContent: 'Khôi phục ban đầu',
+      onclick: () => { preview.layout = thumbs.map((_, i) => ({ page: i + 1, rotate: 0 })); renderPages(); },
+    }));
+  }
+  $('pages').className = 'pages organizer';
+  $('pages').replaceChildren(...layout.map(organizeCell));
+  updateRun();
+}
+
 function renderPages() {
   const list = $('pages');
   const hint = $('pages-hint');
   const input = pagesInput();
-  const visible = preview && input && !$('field-pages').hidden;
+  const visible = preview && (tool.organize || (input && !$('field-pages').hidden));
   hint.hidden = !visible;
-  list.hidden = !visible || preview === 'loading';
+  list.hidden = !visible || !preview.thumbs;
   if (!visible) return;
-  if (preview === 'loading') {
-    hint.textContent = 'Đang tạo ảnh xem trước…';
+  if (!preview.thumbs) {
+    hint.textContent = preview.failed ? 'Không tạo được ảnh xem trước của file này.' : 'Đang tạo ảnh xem trước…';
     return;
   }
+  if (tool.organize) {
+    renderOrganizer();
+    return;
+  }
+  list.className = 'pages';
   hint.textContent = 'Bấm vào trang để chọn hoặc bỏ chọn, hoặc gõ số trang ở ô bên dưới.';
   const picked = parsePageText(input.value, preview.thumbs.length);
   list.replaceChildren(...preview.thumbs.map((src, i) => pageCell(src, i + 1, picked)));
@@ -377,7 +447,8 @@ function renderFiles() {
 }
 
 function updateRun() {
-  $('run').disabled = busy || files.length < (tool.min || 1);
+  const ready = !tool.organize || (preview && preview.layout.length > 0);
+  $('run').disabled = busy || files.length < (tool.min || 1) || !ready;
 }
 
 function readOptions() {
@@ -455,6 +526,7 @@ async function run() {
   for (const field of tool.fields || []) {
     if (field.showIf && !field.showIf(options)) delete options[field.key];
   }
+  if (tool.organize) options.pages = preview.layout;
   const body = new FormData();
   for (const entry of files) body.append('files', entry.file);
   body.append('options', JSON.stringify(options));

@@ -149,6 +149,25 @@ main { flex: 1; min-width: 0; max-width: 760px; padding: 32px 40px; }
 .pages img { max-width: 100%; max-height: 100%; background: #fff; box-shadow: 0 0 0 1px var(--line); }
 .pages .num { font-size: 12px; color: var(--muted); }
 
+.pages.organizer li { cursor: grab; }
+.pages.organizer img { transition: transform .15s; }
+.pages li.target { border-style: dashed; border-color: var(--accent); }
+.cell-tools { display: flex; justify-content: center; margin: 2px 0 4px; }
+.cell-tools button {
+  width: 22px;
+  height: 22px;
+  padding: 0;
+  border: 0;
+  border-radius: 5px;
+  background: none;
+  color: var(--muted);
+  font-size: 13px;
+  cursor: pointer;
+}
+.cell-tools button:hover:not(:disabled) { background: var(--hover); color: var(--text); }
+.cell-tools button:disabled { opacity: .3; cursor: default; }
+button.link { padding: 0; border: 0; background: none; color: var(--accent); font: inherit; text-decoration: underline; cursor: pointer; }
+
 .fields { display: grid; gap: 14px; margin-top: 20px; }
 .fields label { display: grid; gap: 4px; font-weight: 600; }
 .fields label.check { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; font-weight: 400; cursor: pointer; }
