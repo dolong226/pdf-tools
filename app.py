@@ -11,6 +11,7 @@ from fastapi import FastAPI, File, Form, HTTPException, UploadFile
 from fastapi.responses import Response
 from fastapi.staticfiles import StaticFiles
 
+import office
 import pdf_ops
 from pdf_ops import PdfError
 
@@ -27,7 +28,7 @@ TOOLS = {
     "from-images": (pdf_ops.from_images, True),
     "to-text": (pdf_ops.to_text, False),
     "to-docx": (pdf_ops.to_docx, False),
-    "from-docx": (pdf_ops.office_to_pdf, False),
+    "from-docx": (office.office_to_pdf, False),
     "lock": (pdf_ops.lock, False),
     "unlock": (pdf_ops.unlock, False),
 }
