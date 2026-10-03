@@ -154,6 +154,24 @@ def delete_pages(data, stem, pages=""):
     return Result(f"{stem}_da-xoa.pdf", _save(doc))
 
 
+def organize(data, stem, pages=None):
+    """Sắp lại file theo danh sách [{"page": số trang gốc, "rotate": góc xoay thêm}, ...]."""
+    doc = open_pdf(data)
+    try:
+        layout = [(int(item["page"]), int(item.get("rotate", 0))) for item in pages or []]
+    except (AttributeError, KeyError, TypeError, ValueError):
+        raise PdfError("Danh sách trang không hợp lệ.")
+    if not layout:
+        raise PdfError("Phải giữ lại ít nhất một trang.")
+    if any(not 1 <= page <= doc.page_count or rotate % 90 for page, rotate in layout):
+        raise PdfError("Danh sách trang không hợp lệ.")
+    rotations = [page.rotation for page in doc]
+    doc.select([page - 1 for page, _ in layout])
+    for i, (page, rotate) in enumerate(layout):
+        doc[i].set_rotation((rotations[page - 1] + rotate) % 360)
+    return Result(f"{stem}_sap-xep.pdf", _save(doc))
+
+
 def rotate(data, stem, angle=90, pages=""):
     angle = int(angle)
     if angle % 90:

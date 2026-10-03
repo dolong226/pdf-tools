@@ -22,6 +22,7 @@ app = FastAPI(title="PDF Tools")
 # tên công cụ -> (hàm xử lý, nhận nhiều file?)
 TOOLS = {
     "merge": (pdf_ops.merge, True),
+    "organize": (pdf_ops.organize, False),
     "split": (pdf_ops.split, False),
     "delete": (pdf_ops.delete_pages, False),
     "rotate": (pdf_ops.rotate, False),
