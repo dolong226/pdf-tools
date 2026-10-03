@@ -28,7 +28,7 @@ TOOLS = {
     "from-images": (pdf_ops.from_images, True),
     "to-text": (pdf_ops.to_text, False),
     "to-docx": (pdf_ops.to_docx, False),
-    "from-docx": (office.office_to_pdf, False),
+    "from-office": (office.office_to_pdf, False),
     "lock": (pdf_ops.lock, False),
     "unlock": (pdf_ops.unlock, False),
 }
@@ -68,7 +68,7 @@ def run_tool(tool: str, files: list[UploadFile] = File(...), options: str = Form
     batch = not multi and len(files) > 1
 
     def call(data, path, stem):
-        extra = {"ext": path.suffix} if tool == "from-docx" else {}
+        extra = {"ext": path.suffix} if tool == "from-office" else {}
         try:
             return func(data, stem, **opts, **extra)
         except PdfError as e:
