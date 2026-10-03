@@ -75,3 +75,31 @@ def page_numbers(data, stem, position="bottom-center", fmt="n", start=1, size=11
         writer.append((x, y), text, font=font, fontsize=size)
         writer.write_text(page)
     return Result(f"{stem}_so-trang.pdf", doc.tobytes(garbage=3, deflate=True))
+
+
+COLORS = {"gray": (0.5, 0.5, 0.5), "red": (0.85, 0.1, 0.1), "blue": (0.1, 0.3, 0.8), "black": (0, 0, 0)}
+
+
+def watermark(data, stem, text="", opacity=20, angle=45, color="gray", pages=""):
+    text = text.strip()
+    if not text:
+        raise PdfError("Chưa nhập nội dung watermark.")
+    if color not in COLORS:
+        raise PdfError("Màu không hợp lệ.")
+    opacity = max(5, min(int(opacity), 100)) / 100
+    angle = int(angle)
+    doc = open_pdf(data)
+    font = _font()
+    unit = font.text_length(text, 1)
+    for i in parse_pages(pages, doc.page_count, default_all=True):
+        page = _upright(doc[i])
+        rect = page.rect
+        # chữ chéo 45° dài tối đa cỡ 1,41 lần cạnh ngắn; chừa lề nên chỉ dùng khoảng 80%
+        span = min(rect.width, rect.height) * 1.13 if angle else rect.width * 0.7
+        size = min(span / unit, 120)
+        center = fitz.Point(rect.width / 2, rect.height / 2)
+        start = (center.x - unit * size / 2, center.y + size * 0.35)
+        writer = fitz.TextWriter(rect, opacity=opacity, color=COLORS[color])
+        writer.append(start, text, font=font, fontsize=size)
+        writer.write_text(page, morph=(center, fitz.Matrix(angle)))
+    return Result(f"{stem}_watermark.pdf", doc.tobytes(garbage=3, deflate=True))

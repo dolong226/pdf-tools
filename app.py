@@ -31,6 +31,7 @@ TOOLS = {
     "to-docx": (pdf_ops.to_docx, False),
     "from-office": (office.office_to_pdf, False),
     "page-numbers": (stamp.page_numbers, False),
+    "watermark": (stamp.watermark, False),
     "lock": (pdf_ops.lock, False),
     "unlock": (pdf_ops.unlock, False),
 }
