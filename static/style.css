@@ -124,6 +124,9 @@ main { flex: 1; min-width: 0; max-width: 760px; padding: 32px 40px; }
 
 .fields { display: grid; gap: 14px; margin-top: 20px; }
 .fields label { display: grid; gap: 4px; font-weight: 600; }
+.fields label.check { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; font-weight: 400; cursor: pointer; }
+.fields label.check input { width: 16px; height: 16px; margin: 0; accent-color: var(--accent); }
+.fields label.check .hint { flex-basis: 100%; }
 .fields .hint { font-weight: 400; font-size: 13px; color: var(--muted); }
 .fields input, .fields select {
   max-width: 360px;

@@ -272,7 +272,8 @@ function updateRun() {
 function readOptions() {
   const options = {};
   for (const input of $('fields').elements) {
-    if (input.name && input.type !== 'file') options[input.name] = input.value;
+    if (!input.name || input.type === 'file') continue;
+    options[input.name] = input.type === 'checkbox' ? input.checked : input.value;
   }
   return options;
 }
@@ -299,7 +300,9 @@ function renderFields() {
     input.name = field.key;
     if (field.value !== undefined) input.value = field.value;
     input.addEventListener('input', updateVisibility);
-    const label = el('label', { id: `field-${field.key}` }, field.label, input);
+    const label = field.type === 'checkbox'
+      ? el('label', { id: `field-${field.key}`, className: 'check' }, input, field.label)
+      : el('label', { id: `field-${field.key}` }, field.label, input);
     if (field.hint) label.append(el('span', { className: 'hint', textContent: field.hint }));
     return label;
   }));
