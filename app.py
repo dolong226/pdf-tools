@@ -33,6 +33,15 @@ TOOLS = {
 }
 
 
+def unique_stems(paths):
+    """Tên không đuôi của từng file, thêm (2), (3)... nếu trùng để không ghi đè nhau trong zip."""
+    seen, stems = {}, []
+    for path in paths:
+        count = seen[path.stem] = seen.get(path.stem, 0) + 1
+        stems.append(path.stem if count == 1 else f"{path.stem} ({count})")
+    return stems
+
+
 @app.post("/api/info")
 def info(file: UploadFile = File(...)):
     try:
@@ -53,18 +62,28 @@ def run_tool(tool: str, files: list[UploadFile] = File(...), options: str = Form
     except ValueError:
         raise HTTPException(400, "Tuỳ chọn không hợp lệ.")
 
-    first = Path(files[0].filename or "file")
+    paths = [Path(f.filename or "file") for f in files]
     payload = [f.file.read() for f in files]
-    if tool == "from-docx":
-        opts["ext"] = first.suffix
-    try:
-        result = func(payload if multi else payload[0], first.stem, **opts)
-    except PdfError as e:
-        raise HTTPException(400, str(e))
-    except (TypeError, ValueError):
-        raise HTTPException(400, "Tuỳ chọn không hợp lệ.")
-    except Exception as e:
-        raise HTTPException(500, f"Xử lý thất bại: {e}")
+    batch = not multi and len(files) > 1
+
+    def call(data, path, stem):
+        extra = {"ext": path.suffix} if tool == "from-docx" else {}
+        try:
+            return func(data, stem, **opts, **extra)
+        except PdfError as e:
+            raise HTTPException(400, f"{path.name}: {e}" if batch else str(e))
+        except (TypeError, ValueError):
+            raise HTTPException(400, "Tuỳ chọn không hợp lệ.")
+        except Exception as e:
+            raise HTTPException(500, f"Xử lý thất bại: {e}")
+
+    if batch:
+        # nhiều file cho công cụ một file: xử lý lần lượt rồi đóng gói chung một zip
+        stems = unique_stems(paths)
+        results = [(stem, call(data, path, stem)) for data, path, stem in zip(payload, paths, stems)]
+        result = pdf_ops.bundle(results, f"{tool}_{len(files)}-file.zip")
+    else:
+        result = call(payload if multi else payload[0], paths[0], paths[0].stem)
 
     headers = {"Content-Disposition": f"attachment; filename*=UTF-8''{quote(result.name)}"}
     return Response(result.data, media_type=result.mime, headers=headers)

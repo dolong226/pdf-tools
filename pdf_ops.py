@@ -82,6 +82,18 @@ def _zip(items):
     return buf.getvalue()
 
 
+def bundle(results, name):
+    """Gom kết quả của nhiều file vào một zip. Kết quả vốn là zip thì bung ra thư mục riêng."""
+    items = []
+    for stem, result in results:
+        if result.mime == ZIP_MIME:
+            with zipfile.ZipFile(io.BytesIO(result.data)) as zf:
+                items += [(f"{stem}/{entry}", zf.read(entry)) for entry in zf.namelist()]
+        else:
+            items.append((result.name, result.data))
+    return Result(name, _zip(items), ZIP_MIME)
+
+
 def _select(data, pages):
     doc = open_pdf(data)
     doc.select(pages)
