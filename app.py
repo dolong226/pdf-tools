@@ -13,6 +13,7 @@ from fastapi.staticfiles import StaticFiles
 
 import office
 import pdf_ops
+import stamp
 from pdf_ops import PdfError
 
 app = FastAPI(title="PDF Tools")
@@ -29,6 +30,7 @@ TOOLS = {
     "to-text": (pdf_ops.to_text, False),
     "to-docx": (pdf_ops.to_docx, False),
     "from-office": (office.office_to_pdf, False),
+    "page-numbers": (stamp.page_numbers, False),
     "lock": (pdf_ops.lock, False),
     "unlock": (pdf_ops.unlock, False),
 }
