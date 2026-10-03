@@ -143,6 +143,26 @@ const TOOLS = [
       { key: 'pages', label: 'Trang', type: 'text', placeholder: 'Để trống = tất cả', hint: PAGES_HINT },
     ],
   },
+  {
+    id: 'stamp-image', name: 'Chèn ảnh / chữ ký', action: 'Chèn ảnh', accept: '.pdf',
+    desc: 'Dán một ảnh lên trang, ví dụ chữ ký hoặc con dấu. Ảnh PNG nền trong suốt cho kết quả đẹp nhất.',
+    fields: [
+      { key: 'image', label: 'Ảnh cần chèn', type: 'file', accept: IMAGE_TYPES },
+      {
+        key: 'position', label: 'Vị trí', type: 'select', value: 'bottom-right', options: [
+          ['bottom-right', 'Cuối trang, bên phải'],
+          ['bottom-center', 'Cuối trang, ở giữa'],
+          ['bottom-left', 'Cuối trang, bên trái'],
+          ['middle-center', 'Chính giữa trang'],
+          ['top-right', 'Đầu trang, bên phải'],
+          ['top-center', 'Đầu trang, ở giữa'],
+          ['top-left', 'Đầu trang, bên trái'],
+        ],
+      },
+      { key: 'width', label: 'Chiều rộng ảnh (% bề ngang trang)', type: 'number', value: 25, min: 5, max: 100 },
+      { key: 'pages', label: 'Trang', type: 'text', placeholder: 'Để trống = trang cuối', hint: PAGES_HINT },
+    ],
+  },
 
   { group: 'Bảo mật' },
   {
@@ -252,7 +272,7 @@ function updateRun() {
 function readOptions() {
   const options = {};
   for (const input of $('fields').elements) {
-    if (input.name) options[input.name] = input.value;
+    if (input.name && input.type !== 'file') options[input.name] = input.value;
   }
   return options;
 }
@@ -274,6 +294,7 @@ function renderFields() {
       if (field.min !== undefined) input.min = field.min;
       if (field.max !== undefined) input.max = field.max;
       if (field.type === 'password') input.autocomplete = 'off';
+      if (field.type === 'file') input.accept = field.accept;
     }
     input.name = field.key;
     if (field.value !== undefined) input.value = field.value;
@@ -321,6 +342,15 @@ async function run() {
   const body = new FormData();
   for (const entry of files) body.append('files', entry.file);
   body.append('options', JSON.stringify(options));
+  // ô chọn file trong phần tuỳ chọn (ví dụ ảnh chữ ký) gửi kèm dưới tên "extra"
+  const extra = $('fields').querySelector('input[type=file]');
+  if (extra) {
+    if (!extra.files.length) {
+      setStatus('Chưa chọn ảnh để chèn.', 'err');
+      return;
+    }
+    body.append('extra', extra.files[0]);
+  }
 
   busy = true;
   updateRun();
