@@ -219,6 +219,8 @@ let tool = null;
 const acceptsMany = () => tool.multiple || !tool.single;
 let files = []; // [{ file, meta }]
 let busy = false;
+// ảnh thu nhỏ các trang của file PDF duy nhất đang chọn: { file, thumbs }, hoặc 'loading'
+let preview = null;
 let lastUrl = null;
 
 function formatSize(bytes) {
@@ -268,6 +270,84 @@ function addFiles(list) {
   (acceptsMany() ? entries : [entries[0]]).forEach(loadInfo);
 }
 
+const pagesInput = () => $('fields').elements.pages;
+
+// Đọc chuỗi kiểu "1-3, 5, 8-" thành tập số trang; phần gõ dở hoặc sai thì bỏ qua
+function parsePageText(text, total) {
+  const picked = new Set();
+  for (const part of text.split(/[,;]/)) {
+    const match = /^\s*(\d*)\s*(-?)\s*(\d*)\s*$/.exec(part);
+    if (!match || (!match[1] && !match[3])) continue;
+    const start = match[1] ? Number(match[1]) : 1;
+    const end = match[2] ? (match[3] ? Number(match[3]) : total) : start;
+    for (let page = Math.max(1, Math.min(start, end)); page <= Math.min(total, Math.max(start, end)); page++) {
+      picked.add(page);
+    }
+  }
+  return picked;
+}
+
+function formatPageText(picked) {
+  const sorted = [...picked].sort((a, b) => a - b);
+  const parts = [];
+  for (let i = 0; i < sorted.length; i++) {
+    let j = i;
+    while (sorted[j + 1] === sorted[j] + 1) j++;
+    parts.push(i === j ? `${sorted[i]}` : `${sorted[i]}-${sorted[j]}`);
+    i = j;
+  }
+  return parts.join(', ');
+}
+
+async function loadPreview() {
+  const input = pagesInput();
+  const file = input && files.length === 1 ? files[0].file : null;
+  if (preview && preview !== 'loading' && preview.file === file) return;
+  preview = file ? 'loading' : null;
+  renderPages();
+  if (!file) return;
+  const body = new FormData();
+  body.append('file', file);
+  let thumbs = null;
+  try {
+    const res = await fetch('/api/preview', { method: 'POST', body });
+    if (res.ok) thumbs = (await res.json()).pages;
+  } catch { /* không có ảnh xem trước thì vẫn gõ số trang được */ }
+  if (files.length !== 1 || files[0].file !== file) return; // đã đổi file trong lúc chờ
+  preview = thumbs && { file, thumbs };
+  renderPages();
+}
+
+function pageCell(src, page, picked) {
+  const cell = el('li', { className: picked.has(page) ? 'on' : '', title: `Trang ${page}` },
+    el('div', { className: 'thumb' }, el('img', { src, alt: '', draggable: false })),
+    el('span', { className: 'num', textContent: page }),
+  );
+  cell.onclick = () => {
+    if (!picked.delete(page)) picked.add(page);
+    pagesInput().value = formatPageText(picked);
+    renderPages();
+  };
+  return cell;
+}
+
+function renderPages() {
+  const list = $('pages');
+  const hint = $('pages-hint');
+  const input = pagesInput();
+  const visible = preview && input && !$('field-pages').hidden;
+  hint.hidden = !visible;
+  list.hidden = !visible || preview === 'loading';
+  if (!visible) return;
+  if (preview === 'loading') {
+    hint.textContent = 'Đang tạo ảnh xem trước…';
+    return;
+  }
+  hint.textContent = 'Bấm vào trang để chọn hoặc bỏ chọn, hoặc gõ số trang ở ô bên dưới.';
+  const picked = parsePageText(input.value, preview.thumbs.length);
+  list.replaceChildren(...preview.thumbs.map((src, i) => pageCell(src, i + 1, picked)));
+}
+
 function move(index, delta) {
   const target = index + delta;
   [files[index], files[target]] = [files[target], files[index]];
@@ -293,6 +373,7 @@ function renderFiles() {
     return row;
   }));
   updateRun();
+  loadPreview();
 }
 
 function updateRun() {
@@ -313,6 +394,7 @@ function updateVisibility() {
   for (const field of tool.fields || []) {
     if (field.showIf) $(`field-${field.key}`).hidden = !field.showIf(options);
   }
+  renderPages();
 }
 
 function renderFields() {
@@ -342,6 +424,7 @@ function renderFields() {
 function selectTool(id) {
   tool = TOOLS.find((t) => t.id === id);
   files = [];
+  preview = null;
   for (const button of $('nav').querySelectorAll('button')) {
     button.classList.toggle('active', button.dataset.id === id);
   }

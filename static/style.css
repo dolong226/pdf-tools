@@ -122,6 +122,33 @@ main { flex: 1; min-width: 0; max-width: 760px; padding: 32px 40px; }
 .files button:hover:not(:disabled) { background: var(--hover); color: var(--text); }
 .files button:disabled { opacity: .3; cursor: default; }
 
+.pages-hint { margin: 16px 0 0; font-size: 13px; }
+.pages {
+  list-style: none;
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(104px, 1fr));
+  gap: 10px;
+  max-height: 440px;
+  margin: 8px 0 0;
+  padding: 2px;
+  overflow-y: auto;
+}
+.pages li {
+  position: relative;
+  padding: 6px 6px 2px;
+  border: 2px solid var(--line);
+  border-radius: 8px;
+  background: var(--panel);
+  text-align: center;
+  cursor: pointer;
+  user-select: none;
+}
+.pages li:hover { border-color: var(--muted); }
+.pages li.on { border-color: var(--accent); background: color-mix(in srgb, var(--accent) 14%, var(--panel)); }
+.pages .thumb { display: flex; align-items: center; justify-content: center; aspect-ratio: 1; }
+.pages img { max-width: 100%; max-height: 100%; background: #fff; box-shadow: 0 0 0 1px var(--line); }
+.pages .num { font-size: 12px; color: var(--muted); }
+
 .fields { display: grid; gap: 14px; margin-top: 20px; }
 .fields label { display: grid; gap: 4px; font-weight: 600; }
 .fields label.check { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; font-weight: 400; cursor: pointer; }
