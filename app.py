@@ -32,6 +32,7 @@ TOOLS = {
     "from-office": (office.office_to_pdf, False),
     "page-numbers": (stamp.page_numbers, False),
     "watermark": (stamp.watermark, False),
+    "stamp-image": (stamp.stamp_image, False),
     "lock": (pdf_ops.lock, False),
     "unlock": (pdf_ops.unlock, False),
 }
@@ -55,7 +56,12 @@ def info(file: UploadFile = File(...)):
 
 
 @app.post("/api/{tool}")
-def run_tool(tool: str, files: list[UploadFile] = File(...), options: str = Form("{}")):
+def run_tool(
+    tool: str,
+    files: list[UploadFile] = File(...),
+    options: str = Form("{}"),
+    extra: UploadFile | None = File(None),  # file phụ đi kèm, hiện là ảnh cần chèn
+):
     if tool not in TOOLS:
         raise HTTPException(404, "Không có công cụ này.")
     func, multi = TOOLS[tool]
@@ -66,6 +72,8 @@ def run_tool(tool: str, files: list[UploadFile] = File(...), options: str = Form
     except ValueError:
         raise HTTPException(400, "Tuỳ chọn không hợp lệ.")
 
+    if extra is not None:
+        opts["image"] = extra.file.read()
     paths = [Path(f.filename or "file") for f in files]
     payload = [f.file.read() for f in files]
     batch = not multi and len(files) > 1

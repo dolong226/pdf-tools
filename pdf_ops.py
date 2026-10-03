@@ -192,7 +192,7 @@ def to_images(data, stem, fmt="png", dpi=150, pages=""):
 A4 = (595, 842)
 
 
-def _prepare_image(data):
+def prepare_image(data):
     """Trả về (bytes, rộng, cao) ở định dạng PDF nhúng được, đã xoay đúng theo EXIF."""
     try:
         im = Image.open(io.BytesIO(data))
@@ -217,7 +217,7 @@ def from_images(files, stem, size="a4", margin=0):
     margin = max(0, min(int(margin or 0), 200))
     out = fitz.open()
     for data in files:
-        img, w, h = _prepare_image(data)
+        img, w, h = prepare_image(data)
         if size == "a4":
             pw, ph = A4 if h >= w else A4[::-1]
         else:

@@ -3,7 +3,7 @@ from pathlib import Path
 
 import pymupdf as fitz
 
-from pdf_ops import PdfError, Result, open_pdf, parse_pages
+from pdf_ops import PdfError, Result, open_pdf, parse_pages, prepare_image
 
 # font có đủ dấu tiếng Việt; 14 font chuẩn của PDF thì không
 FONT_PATHS = (
@@ -103,3 +103,28 @@ def watermark(data, stem, text="", opacity=20, angle=45, color="gray", pages="")
         writer.append(start, text, font=font, fontsize=size)
         writer.write_text(page, morph=(center, fitz.Matrix(angle)))
     return Result(f"{stem}_watermark.pdf", doc.tobytes(garbage=3, deflate=True))
+
+
+def stamp_image(data, stem, image=None, position="bottom-right", width=25, pages=""):
+    if not image:
+        raise PdfError("Chưa chọn ảnh để chèn.")
+    vertical, horizontal = _split_position(position)
+    width = max(5, min(float(width), 100)) / 100
+    img, w, h = prepare_image(image)
+    doc = open_pdf(data)
+    # không chọn trang thì chèn vào trang cuối, nơi thường đặt chữ ký
+    selected = parse_pages(pages, doc.page_count) if pages.strip() else [doc.page_count - 1]
+    xref = 0
+    for i in selected:
+        page = _upright(doc[i])
+        rect = page.rect
+        iw = min(rect.width * width, rect.width - 2 * MARGIN)
+        ih = iw * h / w
+        x = _align(horizontal, rect.width, iw)
+        y = {"top": MARGIN, "middle": (rect.height - ih) / 2, "bottom": rect.height - MARGIN - ih}[vertical]
+        target = fitz.Rect(x, y, x + iw, y + ih)
+        if xref:
+            page.insert_image(target, xref=xref)  # dùng lại ảnh đã nhúng, file không phình theo số trang
+        else:
+            xref = page.insert_image(target, stream=img)
+    return Result(f"{stem}_chen-anh.pdf", doc.tobytes(garbage=3, deflate=True))
