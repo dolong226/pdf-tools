@@ -88,8 +88,9 @@ const TOOLS = [
     desc: 'Chuyển PDF thành file .docx sửa được. Bố cục phức tạp có thể bị lệch, PDF scan sẽ chỉ ra ảnh.',
   },
   {
-    id: 'from-docx', name: 'Word → PDF', action: 'Chuyển sang PDF', accept: '.docx,.doc,.rtf,.odt',
-    desc: 'Xuất file Word thành PDF. Cần máy có Microsoft Word hoặc LibreOffice.',
+    id: 'from-office', name: 'Office → PDF', action: 'Chuyển sang PDF',
+    accept: '.docx,.doc,.rtf,.odt,.pptx,.ppt,.ppsx,.xlsx,.xls',
+    desc: 'Xuất file Word, PowerPoint hoặc Excel thành PDF. Cần máy có Microsoft Office hoặc LibreOffice.',
   },
   {
     id: 'to-text', name: 'PDF → Văn bản', action: 'Lấy văn bản', accept: '.pdf',
