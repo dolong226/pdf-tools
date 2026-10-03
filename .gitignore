@@ -1,3 +1,6 @@
 .venv/
 __pycache__/
 tessdata/
+build/
+dist/
+*.spec
